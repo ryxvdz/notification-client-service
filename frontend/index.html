@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Notificações de Transações</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f8;
+            padding: 40px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: auto;
+        }
+
+        input {
+            padding: 10px;
+            width: 70%;
+            font-size: 16px;
+        }
+
+        button {
+            padding: 10px 15px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        #notificacoes {
+            margin-top: 30px;
+        }
+
+        .card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+    <h2>Notificações de Transações</h2>
+
+    <input type="text" id="idConta" placeholder="Digite o ID da conta">
+    <button onclick="conectar()">Conectar</button>
+
+    <div id="notificacoes"></div>
+</div>
+
+<script>
+    let eventSource;
+
+    function renderizar(notificacao) {
+        const div = document.createElement("div");
+        div.className = "card";
+
+        div.innerHTML =
+            "<strong>Comerciante:</strong> " + notificacao.comerciante + "<br>" +
+            "<strong>Valor:</strong> R$ " + notificacao.valor + "<br>" +
+            "<strong>Tipo:</strong> " + notificacao.tipoTransacao + "<br>" +
+            "<strong>Local:</strong> " + notificacao.localizacao + "<br>" +
+            "<strong>Data:</strong> " + notificacao.dataHota;
+
+        document.getElementById("notificacoes").prepend(div);
+    }
+
+    function conectar() {
+
+        const idConta = document.getElementById("idConta").value;
+
+        if (!idConta) {
+            alert("Informe o id da conta");
+            return;
+        }
+
+        if (eventSource) {
+            eventSource.close();
+        }
+
+        document.getElementById("notificacoes").innerHTML = "";
+
+        // buscar notificações antigas
+        fetch("http://localhost:8084/api/notificacoes/" + idConta)
+            .then(res => res.json())
+            .then(lista => {
+                lista.forEach(renderizar);
+            });
+
+        // conectar SSE
+        eventSource = new EventSource("http://localhost:8084/api/notificacoes/stream/" + idConta);
+
+        eventSource.onmessage = function(event) {
+            const notificacao = JSON.parse(event.data);
+            renderizar(notificacao);
+        };
+
+        eventSource.onerror = function() {
+            console.log("Erro na conexão SSE");
+        };
+    }
+</script>
+</body>
+</html>
