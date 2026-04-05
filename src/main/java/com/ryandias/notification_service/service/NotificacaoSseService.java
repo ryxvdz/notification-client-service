@@ -1,5 +1,6 @@
 package com.ryandias.notification_service.service;
 
+import com.ryandias.notification_service.exceptions.FalhaEnvioSseException;
 import com.ryandias.notification_service.model.Notificacao;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
@@ -36,7 +37,9 @@ public class NotificacaoSseService {
             try {
                 emitter.send(notificacao);
             } catch (Exception e) {
-                emitter.complete();
+                emitter.completeWithError(e);
+                emitters.get(idConta).remove(emitter);
+                throw new FalhaEnvioSseException("Falha ao enviar evento SSE para a conta: " + idConta, e);
             }
         }
     }

@@ -83,11 +83,20 @@
 
         document.getElementById("notificacoes").innerHTML = "";
 
+
         // buscar notificações antigas
         fetch("http://localhost:8084/api/notificacoes/" + idConta)
-            .then(res => res.json())
+            .then(res => {
+                if (!res.ok) { // Se for 404, 500, etc, lança erro para ir pro catch
+                    throw new Error("Sem histórico de notificações");
+                }
+                return res.json();
+            })
             .then(lista => {
                 lista.forEach(renderizar);
+            })
+            .catch(err => {
+                console.log(err.message); // Não quebra o código, apenas não renderiza lista antiga
             });
 
         // conectar SSE

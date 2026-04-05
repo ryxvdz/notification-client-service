@@ -2,6 +2,7 @@ package com.ryandias.notification_service.service;
 
 
 import com.ryandias.notification_service.dto.TransacaoDTO;
+import com.ryandias.notification_service.exceptions.ContaSemNotificacaoException;
 import com.ryandias.notification_service.model.Notificacao;
 import com.ryandias.notification_service.repository.NotificacaoRepository;
 import lombok.AllArgsConstructor;
@@ -37,6 +38,12 @@ public class NotificacaoService {
 
 
     public List<Notificacao> buscarPorConta(String idConta) {
-        return notificacaoRepository.findByIdConta(idConta);
+        List<Notificacao> notificacoes = notificacaoRepository.findByIdConta(idConta);
+
+        if (notificacoes == null || notificacoes.isEmpty()) {
+            throw new ContaSemNotificacaoException("Nenhuma notificação encontrada para a conta: " + idConta);
+        }
+
+        return notificacoes;
     }
 }
