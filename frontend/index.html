@@ -2,78 +2,264 @@
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
-    <title>Notificações de Transações</title>
+    <title>Monitor de Transações</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
     <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
         body {
-            font-family: Arial, sans-serif;
-            background: #f4f6f8;
-            padding: 40px;
+            font-family: 'Inter', sans-serif;
+
+            /* O segredo da cor: Um gradiente indo do Roxo (#4c1d95) para o Azul Escuro (#1e3a8a) */
+            background: linear-gradient(135deg, #4c1d95 0%, #1e3a8a 100%);
+            min-height: 100vh; /* Garante que a cor preencha a tela inteira */
+
+            /* Texto geral fora dos cards agora é claro */
+            color: #f3f4f6;
+            padding: 40px 20px;
         }
 
         .container {
-            max-width: 600px;
+            max-width: 650px;
             margin: auto;
         }
 
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h2 {
+            font-size: 24px;
+            font-weight: 700;
+            color: #ffffff; /* Título totalmente branco para destacar no roxo */
+            margin-bottom: 8px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.2); /* Sombra suave para o texto brilhar mais */
+        }
+
+        /* Indicador de Conexão */
+        .status-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 500;
+            background: #e5e7eb;
+            color: #4b5563;
+            transition: all 0.3s ease;
+        }
+
+        .status-badge.conectado {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        /* Grupo de Input e Botão */
+        .input-group {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 30px;
+            background: white;
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        }
+
         input {
-            padding: 10px;
-            width: 70%;
-            font-size: 16px;
+            flex: 1;
+            padding: 12px 16px;
+            font-size: 15px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            outline: none;
+            font-family: 'Inter', sans-serif;
+            transition: border-color 0.2s;
+        }
+
+        input:focus {
+            border-color: #3b82f6; /* Azul moderno no foco */
         }
 
         button {
-            padding: 10px 15px;
-            font-size: 16px;
+            padding: 12px 24px;
+            font-size: 15px;
+            font-weight: 600;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 8px;
             cursor: pointer;
+            transition: background 0.2s;
+            font-family: 'Inter', sans-serif;
+        }
+
+        button:hover {
+            background: #1d4ed8;
         }
 
         #notificacoes {
-            margin-top: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
         }
 
+        /* Estilo dos Cards de Transação */
         .card {
             background: white;
-            padding: 15px;
-            border-radius: 8px;
-            margin-bottom: 10px;
-            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 6px solid #e5e7eb; /* Borda padrão */
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            animation: slideIn 0.4s ease-out forwards;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Cores dinâmicas baseadas no tipo */
+        .card.credito { border-left-color: #10b981; } /* Verde para Crédito */
+        .card.debito { border-left-color: #ef4444; } /* Vermelho para Débito */
+
+        .card-info {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .merchant {
+            font-size: 16px;
+            font-weight: 600;
+            color: #111827;
+        }
+
+        .details {
+            font-size: 13px;
+            color: #6b7280;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .amount {
+            font-size: 18px;
+            font-weight: 700;
+            text-align: right;
+        }
+
+        .amount.credito { color: #10b981; }
+        .amount.debito { color: #ef4444; }
+
+        .transaction-type {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+            color: #9ca3af;
+        }
+
+        /* Animação para quando um card novo aparecer via SSE */
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
         }
     </style>
 </head>
 
 <body>
 <div class="container">
-    <h2>Notificações de Transações</h2>
 
-    <input type="text" id="idConta" placeholder="Digite o ID da conta">
-    <button onclick="conectar()">Conectar</button>
+    <div class="header">
+        <h2>Monitor de Transações</h2>
+        <span id="statusBadge" class="status-badge">⚪ Desconectado</span>
+    </div>
 
-    <div id="notificacoes"></div>
+    <div class="input-group">
+        <input type="text" id="idConta" placeholder="Cole aqui o ID da Conta...">
+        <button onclick="conectar()">Conectar</button>
+    </div>
+
+    <div id="notificacoes">
+    </div>
+
 </div>
 
 <script>
     let eventSource;
 
+    // Função para formatar a moeda no padrão BRL (R$)
+    function formatarMoeda(valor) {
+        return new Intl.NumberFormat('pt-BR', {
+            style: 'currency',
+            currency: 'BRL'
+        }).format(valor);
+    }
+
+    // Função para formatar a data que vem do Spring (LocalDateTime)
+    function formatarData(dataIso) {
+        if(!dataIso) return "Data indisp.";
+        const data = new Date(dataIso);
+        return new Intl.DateTimeFormat('pt-BR', {
+            day: '2-digit', month: '2-digit', year: 'numeric',
+            hour: '2-digit', minute: '2-digit'
+        }).format(data);
+    }
+
+    // Controla a cor do badge de status
+    function setStatusConexao(ativo) {
+        const badge = document.getElementById("statusBadge");
+        if (ativo) {
+            badge.className = "status-badge conectado";
+            badge.innerText = "🟢 Escutando notificações em tempo real...";
+        } else {
+            badge.className = "status-badge";
+            badge.innerText = "🔴 Conexão encerrada ou com erro.";
+        }
+    }
+
     function renderizar(notificacao) {
         const div = document.createElement("div");
-        div.className = "card";
 
-        div.innerHTML =
-            "<strong>Comerciante:</strong> " + notificacao.comerciante + "<br>" +
-            "<strong>Valor:</strong> R$ " + notificacao.valor + "<br>" +
-            "<strong>Tipo:</strong> " + notificacao.tipoTransacao + "<br>" +
-            "<strong>Local:</strong> " + notificacao.localizacao + "<br>" +
-            "<strong>Data:</strong> " + notificacao.dataHota;
+        // Descobre se é crédito ou débito para aplicar a cor correta
+        const tipoClass = notificacao.tipoTransacao ? notificacao.tipoTransacao.toLowerCase() : '';
+        //const sinal = tipoClass === 'debito' ? '+' : '+';
 
+        div.className = `card ${tipoClass}`;
+
+        // Usando Template Literals para um HTML mais limpo e organizado
+        div.innerHTML = `
+            <div class="card-info">
+                <span class="merchant"> ${notificacao.comerciante || 'Desconhecido'}</span>
+                <span class="details">
+                    📍 ${notificacao.localizacao || 'Online'} &nbsp;•&nbsp;
+                    🕒 ${formatarData(notificacao.dataHota)}
+                </span>
+            </div>
+            <div class="amount ${tipoClass}">
+                <div> ${formatarMoeda(notificacao.valor)}</div>
+                <div class="transaction-type">${notificacao.tipoTransacao}</div>
+            </div>
+        `;
+
+        // Prepend adiciona o card mais recente sempre no topo da lista
         document.getElementById("notificacoes").prepend(div);
     }
 
     function conectar() {
-
-        const idConta = document.getElementById("idConta").value;
+        const idConta = document.getElementById("idConta").value.trim();
 
         if (!idConta) {
-            alert("Informe o id da conta");
+            alert("Por favor, informe o ID da conta antes de conectar.");
             return;
         }
 
@@ -81,26 +267,27 @@
             eventSource.close();
         }
 
+        // Limpa a tela
         document.getElementById("notificacoes").innerHTML = "";
+        document.getElementById("statusBadge").innerText = "🟡 Conectando...";
 
-
-        // buscar notificações antigas
+        // 1. Busca o histórico de notificações antigas
         fetch("http://localhost:8084/api/notificacoes/" + idConta)
             .then(res => {
-                if (!res.ok) { // Se for 404, 500, etc, lança erro para ir pro catch
-                    throw new Error("Sem histórico de notificações");
-                }
+                if (!res.ok) throw new Error("Sem histórico");
                 return res.json();
             })
             .then(lista => {
                 lista.forEach(renderizar);
             })
-            .catch(err => {
-                console.log(err.message); // Não quebra o código, apenas não renderiza lista antiga
-            });
+            .catch(err => console.log("Aviso:", err.message));
 
-        // conectar SSE
+        // 2. Conecta ao fluxo SSE para novas notificações
         eventSource = new EventSource("http://localhost:8084/api/notificacoes/stream/" + idConta);
+
+        eventSource.onopen = function() {
+            setStatusConexao(true);
+        };
 
         eventSource.onmessage = function(event) {
             const notificacao = JSON.parse(event.data);
@@ -108,7 +295,8 @@
         };
 
         eventSource.onerror = function() {
-            console.log("Erro na conexão SSE");
+            setStatusConexao(false);
+            eventSource.close(); // Fecha a conexão morta
         };
     }
 </script>

@@ -22,9 +22,16 @@ public class NotificacaoSseService {
         emitter.onCompletion(() -> emitters.get(idConta).remove(emitter));
         emitter.onTimeout(() -> emitters.get(idConta).remove(emitter));
 
+
+        try {
+
+            emitter.send(SseEmitter.event().name("INIT").data("Conectado com sucesso"));
+        } catch (Exception e) {
+            emitter.completeWithError(e);
+            emitters.get(idConta).remove(emitter);
+        }
+
         return emitter;
-
-
 
     }
 
